@@ -37,6 +37,7 @@ from StructuredSpecDB import StructuredSpecDB
 from ASN1Parser import ASN1Store
 from DBClient import DBClient
 from CollectionNames import SPECS_AND_DISCUSSIONS as SPEC_COLL_NAME, DIFFS as DIFF_COLL_NAME
+from tools import TOOL_DEFINITIONS
 
 
 def create_server():
@@ -144,14 +145,39 @@ def create_server():
                     "required": ["query"]
                 }
             ),
+            Tool(
+                name="graph_search",
+                description=next(t["function"]["description"] for t in TOOL_DEFINITIONS
+                                 if t["function"]["name"] == "graph_search"),
+                inputSchema=next(t["function"]["parameters"] for t in TOOL_DEFINITIONS
+                                 if t["function"]["name"] == "graph_search"),
+            ),
         ]
+
+    graph_retriever = None
 
     @server.call_tool()
     async def call_tool(name: str, arguments: dict) -> list[TextContent]:
         logger.info(f"Tool call: {name}({json.dumps(arguments)})")
 
+        nonlocal graph_retriever
         try:
             match name:
+                case "graph_search":
+                    if graph_retriever is None:
+                        from graphrag.retriever import GraphRAGRetriever
+                        graph_retriever = GraphRAGRetriever()
+                    specs = arguments.get("specs")
+                    ev = graph_retriever.retrieve(arguments.get("query", ""),
+                                                  max_hops=max(0, min(int(arguments.get("max_hops", 2)), 3)),
+                                                  specs=set(specs) if specs else None)
+                    results = {
+                        "evidence": [{"label": i.label, "title": i.title, "role": i.role, "hop": i.hop,
+                                      "text": i.text[:700]} for i in ev.items],
+                        "reference_chains": ev.chains,
+                        "boundary_notices": [b.text() for b in ev.boundaries[:6]],
+                    }
+
                 case "search_specs":
                     results = hybrid_retriever.search(
                         query=arguments.get("query", ""),

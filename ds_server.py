@@ -89,6 +89,16 @@ class SpecDiffRequest(BaseModel):
     spec_id: Optional[str] = None
     section: Optional[str] = None
 
+class GraphSearchRequest(BaseModel):
+    query: str
+    max_hops: int = 2
+    specs: Optional[List[str]] = None
+
+class GraphQARequest(BaseModel):
+    question: str
+    mode: str = "graph"          # graph | vector (baseline, same pipeline without traversal)
+    hyde: bool = False
+
 class FolderUploadRequest(BaseModel):
     folder_path: str
 
@@ -324,6 +334,45 @@ def agent_query(req: QARequest, request: Request):
         return JSONResponse(status_code=200, content=result)
     except Exception as e:
         logger.error(f"Agent query error: {e}")
+        return JSONResponse(status_code=500, content={"error": str(e)})
+
+
+# ── Graph-RAG Endpoints (dissertation: cross-spec traversal + grounding) ──
+
+_graph_qa = None
+
+def _get_graph_qa():
+    global _graph_qa
+    if _graph_qa is None:
+        from graphrag.qa import GraphRAGQA
+        _graph_qa = GraphRAGQA(retriever=ds_controller.graph_retriever)
+    return _graph_qa
+
+@app.post("/tools/graph_search")
+def tool_graph_search(req: GraphSearchRequest, request: Request):
+    """Seed retrieval + typed multi-hop reference traversal; returns evidence, chains, boundary notices."""
+    start = time.time()
+    logger.info(f"graph_search: query={req.query[:80]}, hops={req.max_hops}")
+    try:
+        results = ds_controller._graph_search(req.query, req.max_hops, req.specs)
+        logger.info(f"graph_search: {len(results['evidence'])} clauses in {(time.time()-start)*1000:.0f}ms")
+        return JSONResponse(status_code=200, content=results)
+    except Exception as e:
+        logger.error(f"graph_search error: {e}")
+        return JSONResponse(status_code=500, content={"error": str(e)})
+
+@app.post("/graphrag/query")
+def graphrag_query(req: GraphQARequest, request: Request):
+    """End-to-end grounded answer: clause citations, verified claims, boundary notices."""
+    if not is_under_rate_limit(request):
+        return JSONResponse(status_code=429, content={"error": "Rate limit exceeded"})
+    if req.mode not in ("graph", "vector"):
+        return JSONResponse(status_code=400, content={"error": "mode must be 'graph' or 'vector'"})
+    try:
+        res = _get_graph_qa().answer(req.question, mode=req.mode, hyde=req.hyde)
+        return JSONResponse(status_code=200, content=res)
+    except Exception as e:
+        logger.error(f"graphrag_query error: {e}")
         return JSONResponse(status_code=500, content={"error": str(e)})
 
 

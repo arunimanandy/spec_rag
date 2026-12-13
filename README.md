@@ -1,6 +1,13 @@
 # Overview
 This is a 5G expert system. It uses retrieval augmented generation to augment the Q&A capabilities of an LLM. It is conversational. We maintain history, though only the last 5 turns of history are passed to the model at most to reduce costs.
 
+## Graph-RAG (dissertation work)
+`graphrag/` adds a typed, clause-level cross-reference graph over a frozen Release 18 corpus (TS 24.501, 23.502, 33.501, 23.501, 23.003, 24.008, 38.331). It provides multi-hop reference traversal, clause-cited and verified answers, and explicit corpus-boundary notices. The existing retrieval stack in this repository serves as the vector-only baseline. See [graphrag/README.md](graphrag/README.md). Quick start:
+```bash
+python -m graphrag.build_index      # once
+python -m graphrag.qa "How is the SUCI constructed from the SUPI?"
+```
+
 # Before you begin
 Make sure you have a `settings.yml` file in the same directory as `settings.py`.
 It should have these vars:

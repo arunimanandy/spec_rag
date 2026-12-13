@@ -30,6 +30,30 @@ TOOL_DEFINITIONS = [
     {
         "type": "function",
         "function": {
+            "name": "graph_search",
+            "description": (
+                "Graph-RAG search over the frozen Release 18 corpus (TS 24.501, 23.502, 33.501, 23.501, 23.003, "
+                "24.008, 38.331). Finds the most relevant clauses, then follows the specifications' own "
+                "cross-references (normative, definition, procedural) to the clauses they depend on, also in "
+                "other specs. Returns evidence clauses with clause labels such as '24.501 #5.4.1.3', the reference "
+                "chains that were followed, and boundary notices when a reference leaves the indexed corpus. "
+                "Prefer this for 5G NAS / security / procedure / identifier questions whose answer spans several "
+                "specifications."),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "query": {"type": "string", "description": "Natural language question or search query"},
+                    "max_hops": {"type": "integer", "default": 2, "description": "Reference hops to follow (0-3)"},
+                    "specs": {"type": "array", "items": {"type": "string"},
+                              "description": "Restrict seed search to these specs, e.g. ['24.501']"}
+                },
+                "required": ["query"]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "lookup_table",
             "description": "Structured lookup of IE definitions, cause values, and tabular data from 3GPP specs. Use for: specific IE lookups, cause value meanings (e.g. 'what is cause value 23'), mandatory/optional IE queries, or 'list all' aggregation queries. Returns structured rows, not text chunks.",
             "parameters": {

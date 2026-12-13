@@ -1,0 +1,15 @@
+# Graph-RAG chatbot (python -m graphrag.app) and pipeline – tested versions.
+# Kept separate from ../requirements.txt, which pins gradio 5 for the older frontend.py.
+gradio>=6.33,<7
+pymupdf>=1.24
+networkx>=3.5
+rank-bm25>=0.2.2
+openai>=1.97          # OpenAI, Gemini and Groq via their OpenAI-compatible endpoints
+pyyaml>=6.0
+numpy>=1.26
+pillow>=10
+# optional: semantic seed search (bge-m3) – large download
+# chromadb>=0.6
+# sentence-transformers>=3
+# development / UI tests
+pytest>=8

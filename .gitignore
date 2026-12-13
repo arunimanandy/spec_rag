@@ -1,8 +1,16 @@
-baseline/db/ 
-baseline/structured.db 
-__pycache__/ 
-*.venv/ 
-baseline/db/ 
-baseline/structured.db 
-__pycache__/ 
-*.venv/ 
+baseline/db/
+baseline/structured.db
+__pycache__/
+*.venv/
+settings.yml
+.env
+
+# Graph-RAG build artefacts (rebuild with: python -m graphrag.build_index)
+graphrag_store/
+.venv/
+.pytest_cache/
+# generated per-accent tab icons (favicon-logo.png is the real logo and IS committed)
+graphrag/static/favicon-cyan.*
+graphrag/static/favicon-green.*
+graphrag/static/favicon-red.*
+graphrag/static/favicon-navy.*

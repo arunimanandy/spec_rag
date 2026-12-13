@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//c/Users/Arunima/Desktop/BITS Pilani/**)",
+      "PowerShell($p = \"C:\\\\Users\\\\Arunima\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\004c817a723356a9\\\\696d4575-c2aa-4aed-b82c-11d04dcd54a4\\\\scratchpad\\\\build_deck.ps1\"; $t = [IO.File]::ReadAllText\\($p, [Text.Encoding]::UTF8\\); [IO.File]::WriteAllText\\($p, $t, \\(New-Object Text.UTF8Encoding $true\\)\\); & powershell -NoProfile -ExecutionPolicy Bypass -File $p)",
+      "PowerShell(& powershell -NoProfile -ExecutionPolicy Bypass -Command \"try { & 'C:\\\\Users\\\\Arunima\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\004c817a723356a9\\\\696d4575-c2aa-4aed-b82c-11d04dcd54a4\\\\scratchpad\\\\build_deck.ps1' } catch { `$_.ScriptStackTrace }\")",
+      "PowerShell($p=\"C:\\\\Users\\\\Arunima\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\004c817a723356a9\\\\696d4575-c2aa-4aed-b82c-11d04dcd54a4\\\\scratchpad\\\\build_deck.ps1\"; $t=[IO.File]::ReadAllText\\($p,[Text.Encoding]::UTF8\\); [IO.File]::WriteAllText\\($p,$t,\\(New-Object Text.UTF8Encoding $true\\)\\); & powershell -NoProfile -ExecutionPolicy Bypass -File $p)",
+      "Bash(.venv/Scripts/python.exe -W ignore -m graphrag.build_index --skip-dense)",
+      "Bash(time .venv/Scripts/python.exe -W ignore -m graphrag.qa --no-llm --no-dense \"How is the UE authenticated during 5GS initial registration?\")",
+      "Bash(.venv/Scripts/python.exe -m pytest tests/ -q -p no:cacheprovider)",
+      "Bash(.venv/Scripts/python.exe -m py_compile AgentController.py ds_server.py mcp_server.py tools.py graphrag/*.py graphrag/evaluation/*.py)",
+      "Bash(.venv/Scripts/python.exe -c \"import tools; print\\([t['function']['name'] for t in tools.TOOL_DEFINITIONS]\\)\")",
+      "Bash(.venv/Scripts/python.exe -W ignore -m graphrag.evaluation.generate_candidates --n 20)",
+      "Bash(.venv/Scripts/python.exe -m pip install -q gradio)",
+      "Bash(.venv/Scripts/python.exe -c \"import gradio; print\\(gradio.__version__\\)\")",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://127.0.0.1:7861/)",
+      "Bash(.venv/Scripts/python.exe -c \"import openai\")",
+      "Bash(PYTHONIOENCODING=utf-8 .venv/Scripts/python.exe -W ignore -m graphrag.app --no-dense --port 7861)",
+      "Bash(.venv/Scripts/python.exe -)",
+      "Bash(curl -s -o /dev/null -w \"/favicon.ico -> HTTP %{http_code} %{content_type} %{size_download}B\\\\n\" http://127.0.0.1:7861/favicon.ico)",
+      "Bash(curl -s http://127.0.0.1:7861/favicon.ico)",
+      "Bash(curl -s http://127.0.0.1:7861/)",
+      "Bash(.venv/Scripts/python.exe -m py_compile graphrag/app.py)",
+      "Bash(.venv/Scripts/python.exe -m pytest tests -q -p no:cacheprovider)",
+      "Bash(PYTHONIOENCODING=utf-8 .venv/Scripts/python.exe -W ignore -m graphrag.app --no-dense --port 7861 --accent green)",
+      "Bash(curl -s http://127.0.0.1:7861/pwa_icon)",
+      "Bash(grep -n '    path = os.path.join\\(os.path.dirname\\(__file__\\), \"static\", f\"favicon-{accent}.svg\"\\)' -A 4 graphrag/app.py)",
+      "Bash(curl -s http://127.0.0.1:7899/)"
+    ]
+  }
+}

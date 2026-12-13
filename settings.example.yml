@@ -1,0 +1,40 @@
+API_KEY: 'your-openai-api-key'
+DOC_DIR: "data"
+MODEL_NAME: gpt-4o-mini
+HYDE_MODEL_NAME: gpt-4o-mini
+CHROMA_DIR: "baseline/db"
+NUM_EXTRA_DOCS: 2
+IS_SMART_RETRIEVAL: true
+NUM_DOCS_INITIAL_RETRIEVAL: 3
+NUM_REASONING_DOCS_TO_RETRIEVE: 2
+DEPTH: 1
+PROSE_CHUNK_SIZE: 1500
+PROSE_CHUNK_OVERLAP: 200
+TABLE_CHUNK_MAX_SIZE: 4000
+PROCEDURE_CHUNK_MAX_SIZE: 6000
+USE_RERANKER: true
+USE_HYBRID_SEARCH: true
+STRUCTURED_DB_PATH: "baseline/structured.db"
+
+# ── Graph-RAG (graphrag/) ── all keys optional; defaults in graphrag/config.py
+GRAPHRAG:
+  CORPUS_DIR: "data_rel18"          # frozen Release 18 PDFs (graphrag/corpus.py pins versions)
+  STORE_DIR: "graphrag_store"       # graph.db, chroma/, parse cache, manifest, eval results
+  CHROMA_COLLECTION: "graphrag_rel18"
+  EMBEDDING_MODEL: "BAAI/bge-m3"
+  CHUNK_SIZE: 1500                  # same as baseline for a fair comparison
+  CHUNK_OVERLAP: 200
+  TABLE_CHUNK_MAX_SIZE: 4000
+  SEED_K: 8                         # seed clauses handed to traversal
+  CANDIDATE_K: 40                   # per retriever before RRF
+  RRF_K: 60
+  USE_RERANKER: false               # BGE cross-encoder (slow on CPU)
+  MAX_HOPS: 2
+  TOP_N_PER_HOP: 6
+  HOP_DECAY: 0.6
+  MIN_SCORE: 0.05
+  TOKEN_BUDGET: 6000
+  EDGE_WEIGHTS: {NORMATIVE: 1.0, DEFINITION: 0.9, PROCEDURAL: 0.8, INFORMATIVE: 0.4, CONTAINS: 0.3}
+  LLM_MODEL: null                   # null -> MODEL_NAME
+  GROUNDING_MODE: "llm"             # llm | lexical | off
+  LEXICAL_SUPPORT_THRESHOLD: 0.35

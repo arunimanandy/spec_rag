@@ -19,6 +19,7 @@ MAX_ITERATIONS = 3  # forced tool round + 1 optional recovery round + forced fin
 SYSTEM_PROMPT = """You are an expert 3GPP telecommunications standards assistant with access to a comprehensive database of 3GPP specifications.
 
 TOOL SELECTION — pick ONE tool per question, call it ONCE, then answer:
+- graph_search — questions about TS 24.501, 23.502, 33.501, 23.501, 23.003, 24.008 or 38.331 (5G NAS, security, procedures, identifiers, RRC), especially when the answer spans several specs. It follows cross-references between clauses.
 - search_specs — general spec text queries, finding relevant clauses or explanations.
 - lookup_table — specific IEs, cause values, tabular data, mandatory/optional presence, aggregation queries.
 - lookup_asn1 — ASN.1 message structures, field types, message definitions.
@@ -32,7 +33,10 @@ EFFICIENCY RULES:
 - Once you have sufficient context from tool results, produce your final answer immediately.
 
 Always cite the specific spec number (e.g., TS 38.413), version, and section in your answer.
+When graph_search returns evidence, cite clauses with its labels, e.g. [24.501 #5.4.1.3], and repeat any boundary notices: never fill in content from documents outside the indexed corpus.
 If a tool returns no results, try ONE different tool or reformulation, then answer with whatever you have."""
+
+GRAPH_TOOL_RESULT_CHARS = 9000  # graph evidence (clauses + chains + boundaries) needs more room than flat search
 
 
 class AgentController:
@@ -55,11 +59,40 @@ class AgentController:
         self.reasoning_db = DBClient(collection_name=TDOC_COLL_NAME, db_dir_path=db_dir_path)
 
         self.tools = TOOL_DEFINITIONS
+        self._graph_retriever = None   # Graph-RAG, loaded on first use
+
+    @property
+    def graph_retriever(self):
+        """Lazily load the Graph-RAG retriever (needs `python -m graphrag.build_index`)."""
+        if self._graph_retriever is None:
+            from graphrag.retriever import GraphRAGRetriever
+            self._graph_retriever = GraphRAGRetriever()
+        return self._graph_retriever
+
+    def _graph_search(self, query: str, max_hops: int = 2, specs: list | None = None) -> dict:
+        ev = self.graph_retriever.retrieve(query, max_hops=max(0, min(int(max_hops), 3)),
+                                           specs=set(specs) if specs else None)
+        return {
+            "evidence": [{"label": i.label, "title": i.title, "version": i.version, "role": i.role,
+                          "hop": i.hop, "via": i.path[-1][1] if i.hop else "search", "text": i.text[:700]}
+                         for i in ev.items],
+            "reference_chains": ev.chains,
+            "boundary_notices": [b.text() for b in ev.boundaries[:6]],
+        }
 
     def _execute_tool(self, tool_name: str, arguments: dict) -> str:
         """Dispatch a tool call to the appropriate backend."""
         try:
             match tool_name:
+                case "graph_search":
+                    results = self._graph_search(
+                        query=arguments.get("query", ""),
+                        max_hops=arguments.get("max_hops", 2),
+                        specs=arguments.get("specs"),
+                    )
+                    return self._truncate(json.dumps(results, indent=1, ensure_ascii=False),
+                                          limit=GRAPH_TOOL_RESULT_CHARS)
+
                 case "search_specs":
                     results = self.hybrid_retriever.search(
                         query=arguments.get("query", ""),
@@ -169,10 +202,10 @@ class AgentController:
             "reasoning": [{"content": d.page_content, "metadata": d.metadata} for d in reasoning]
         }
 
-    def _truncate(self, text: str) -> str:
+    def _truncate(self, text: str, limit: int = MAX_TOOL_RESULT_CHARS) -> str:
         """Truncate tool results to stay within context limits."""
-        if len(text) > MAX_TOOL_RESULT_CHARS:
-            return text[:MAX_TOOL_RESULT_CHARS] + "\n... [truncated]"
+        if len(text) > limit:
+            return text[:limit] + "\n... [truncated]"
         return text
 
     def _extract_chunks(self, tool_name: str, raw_result: str) -> list[dict]:
@@ -183,7 +216,14 @@ class AgentController:
             return [{"content": raw_result[:1000], "metadata": {}}]
 
         chunks = []
-        if tool_name == "search_specs":
+        if tool_name == "graph_search" and isinstance(data, dict):
+            for item in data.get("evidence", [])[:12]:
+                chunks.append({"content": item.get("text", "")[:800],
+                               "metadata": {"clause": item.get("label"), "title": item.get("title"),
+                                            "via": item.get("via"), "hop": item.get("hop")}})
+            for b in data.get("boundary_notices", []):
+                chunks.append({"content": b, "metadata": {"source": "corpus_boundary"}})
+        elif tool_name == "search_specs":
             # HybridRetriever returns list of dicts with 'content' and 'metadata'
             items = data if isinstance(data, list) else data.get("results", [])
             for item in items[:10]:
